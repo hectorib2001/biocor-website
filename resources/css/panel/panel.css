@@ -1,0 +1,191 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/forms";
+@import '../shared/tokens.css';
+
+/* ============================================================
+   BIOCOR — Panel interno (staff)
+   Reutiliza los tokens del sitio público, pero es un bundle
+   Vite independiente cargado solo en /panel/* y /login, etc.
+   ============================================================ */
+
+body.panel {
+  font-family: var(--font);
+  color: var(--ink);
+  background: var(--paper-2);
+}
+
+.panel-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.panel-sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  background: var(--green-900);
+  color: var(--paper);
+}
+
+.panel-sidebar .brand {
+  font-weight: 700;
+  font-size: 1.25rem;
+  padding: 1.5rem 1.25rem;
+  display: block;
+  color: var(--paper);
+}
+
+.panel-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 1.25rem;
+  color: var(--green-100);
+  border-left: 3px solid transparent;
+  transition: background-color .15s ease, color .15s ease;
+}
+
+.panel-nav-link:hover {
+  background: var(--green-700);
+  color: var(--paper);
+}
+
+.panel-nav-link.active {
+  background: var(--green-700);
+  color: var(--paper);
+  border-left-color: var(--clay-300);
+  font-weight: 600;
+}
+
+.panel-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.panel-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  padding: 1rem 1.5rem;
+}
+
+.panel-content {
+  padding: 1.5rem;
+}
+
+.panel-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
+}
+
+.panel-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.panel-table th {
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--grey);
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.panel-table td {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.925rem;
+}
+
+.panel-table tbody tr:hover {
+  background: var(--paper-2);
+}
+
+.panel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: calc(var(--radius) / 1.8);
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: background-color .15s ease, opacity .15s ease;
+  cursor: pointer;
+}
+
+.panel-btn-primary {
+  background: var(--green-600);
+  color: var(--paper);
+}
+
+.panel-btn-primary:hover {
+  background: var(--green-700);
+}
+
+.panel-btn-secondary {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.panel-btn-secondary:hover {
+  background: var(--paper-2);
+}
+
+.panel-btn-danger {
+  background: var(--clay-900);
+  color: var(--paper);
+}
+
+.panel-btn-danger:hover {
+  opacity: 0.9;
+}
+
+.panel-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.panel-badge-green { background: var(--green-100); color: var(--green-900); }
+.panel-badge-clay { background: var(--clay-100); color: var(--clay-900); }
+.panel-badge-grey { background: var(--line); color: var(--ink); }
+
+.panel-label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 0.3rem;
+}
+
+.panel-field-error {
+  font-size: 0.8rem;
+  color: var(--clay-900);
+  margin-top: 0.3rem;
+}
+
+.panel-input,
+.panel-select,
+.panel-textarea {
+  border-radius: calc(var(--radius) / 2.5);
+  border-color: var(--line);
+  width: 100%;
+}
+
+.panel-input:focus,
+.panel-select:focus,
+.panel-textarea:focus {
+  border-color: var(--green-600);
+  box-shadow: 0 0 0 3px var(--green-100);
+}

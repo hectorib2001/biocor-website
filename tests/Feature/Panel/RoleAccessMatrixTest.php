@@ -1,0 +1,67 @@
+<?php
+
+namespace Tests\Feature\Panel;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\ActsAsPanelRole;
+use Tests\TestCase;
+
+class RoleAccessMatrixTest extends TestCase
+{
+    use ActsAsPanelRole, RefreshDatabase;
+
+    public static function routeRoleProvider(): array
+    {
+        return [
+            ['panel.dashboard', 'Administrador', true],
+            ['panel.dashboard', 'Registrador', true],
+            ['panel.dashboard', 'Medico', true],
+            ['panel.dashboard', 'Financiero', true],
+
+            ['panel.users.index', 'Administrador', true],
+            ['panel.users.index', 'Registrador', false],
+            ['panel.users.index', 'Medico', false],
+            ['panel.users.index', 'Financiero', false],
+
+            ['panel.patients.index', 'Administrador', true],
+            ['panel.patients.index', 'Registrador', true],
+            ['panel.patients.index', 'Medico', true],
+            ['panel.patients.index', 'Financiero', false],
+
+            ['panel.appointments.index', 'Administrador', true],
+            ['panel.appointments.index', 'Registrador', true],
+            ['panel.appointments.index', 'Financiero', true],
+            ['panel.appointments.index', 'Medico', false],
+
+            ['panel.agenda.index', 'Medico', true],
+            ['panel.agenda.index', 'Administrador', false],
+            ['panel.agenda.index', 'Registrador', false],
+            ['panel.agenda.index', 'Financiero', false],
+
+            ['panel.services.index', 'Administrador', true],
+            ['panel.services.index', 'Registrador', true],
+            ['panel.services.index', 'Medico', true],
+            ['panel.services.index', 'Financiero', true],
+
+            ['panel.audit-log.index', 'Administrador', true],
+            ['panel.audit-log.index', 'Registrador', false],
+            ['panel.audit-log.index', 'Medico', false],
+            ['panel.audit-log.index', 'Financiero', false],
+        ];
+    }
+
+    #[DataProvider('routeRoleProvider')]
+    public function test_route_access_per_role(string $routeName, string $role, bool $shouldAllow): void
+    {
+        $this->loginAs($role);
+
+        $response = $this->get(route($routeName));
+
+        if ($shouldAllow) {
+            $response->assertOk();
+        } else {
+            $response->assertForbidden();
+        }
+    }
+}

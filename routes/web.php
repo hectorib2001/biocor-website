@@ -132,3 +132,13 @@ Route::get('/', function () {
 
     return view('welcome', compact('services', 'consultations', 'team', 'testimonials', 'faqs'));
 });
+
+// Login redirects here by default; the real staff app lives under /panel.
+Route::redirect('/dashboard', '/panel')->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::view('profile', 'profile')
+    ->middleware('auth')
+    ->name('profile');
+
+require __DIR__.'/auth.php';
+require __DIR__.'/panel.php';

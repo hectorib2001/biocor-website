@@ -6,8 +6,11 @@ export default defineConfig({
     plugins: [
         laravel({
             input: [
-                'resources/css/website/landing.css', 
-                'resources/js/website/landing.js'],
+                'resources/css/website/landing.css',
+                'resources/js/website/landing.js',
+                'resources/css/panel/panel.css',
+                'resources/js/panel/panel.js',
+            ],
             refresh: true,
         }),
         tailwindcss(),
