@@ -21,6 +21,8 @@ class AppointmentService extends Model
         'estimated_duration_minutes',
         'price',
         'paid',
+        'coaseguro_amount',
+        'coaseguro_paid',
         'notes',
     ];
 
@@ -30,6 +32,8 @@ class AppointmentService extends Model
             'status' => WorkStatus::class,
             'price' => 'decimal:2',
             'paid' => 'boolean',
+            'coaseguro_amount' => 'decimal:2',
+            'coaseguro_paid' => 'boolean',
         ];
     }
 

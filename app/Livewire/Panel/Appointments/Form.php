@@ -36,7 +36,7 @@ class Form extends Component
 
     public string $notes = '';
 
-    /** @var array<int, array{id: ?int, service_id: ?int, insurance_id: ?int, notes: string, paid: bool, status: string}> */
+    /** @var array<int, array{id: ?int, service_id: ?int, insurance_id: ?int, notes: string, paid: bool, coaseguro_amount: ?string, coaseguro_paid: bool, status: string}> */
     public array $services = [];
 
     public function mount(?Appointment $appointment = null): void
@@ -60,6 +60,8 @@ class Form extends Component
                 'insurance_id' => $service->insurance_id,
                 'notes' => (string) $service->notes,
                 'paid' => $service->paid,
+                'coaseguro_amount' => $service->coaseguro_amount,
+                'coaseguro_paid' => $service->coaseguro_paid,
                 'status' => $service->status->value,
             ])->all();
         }
@@ -71,7 +73,7 @@ class Form extends Component
 
     public function addService(): void
     {
-        $this->services[] = ['id' => null, 'service_id' => null, 'insurance_id' => null, 'notes' => '', 'paid' => false, 'status' => 'pending'];
+        $this->services[] = ['id' => null, 'service_id' => null, 'insurance_id' => null, 'notes' => '', 'paid' => false, 'coaseguro_amount' => null, 'coaseguro_paid' => false, 'status' => 'pending'];
     }
 
     public function removeService(int $index): void
@@ -102,6 +104,8 @@ class Form extends Component
             'services.*.insurance_id' => ['nullable', 'exists:insurances,id'],
             'services.*.notes' => ['nullable', 'string'],
             'services.*.paid' => ['boolean'],
+            'services.*.coaseguro_amount' => ['nullable', 'numeric', 'min:0'],
+            'services.*.coaseguro_paid' => ['boolean'],
         ]);
 
         DB::transaction(function () use ($data) {
@@ -134,6 +138,11 @@ class Form extends Component
                 $service = Service::findOrFail($row['service_id']);
                 $insuranceId = $row['insurance_id'] ?: null;
 
+                // Coaseguro only applies to insured lines — clearing the insurance
+                // on a line clears any coaseguro amount/paid state along with it.
+                $coaseguroAmount = $insuranceId ? ($row['coaseguro_amount'] ?? null) : null;
+                $coaseguroPaid = $insuranceId ? ($row['coaseguro_paid'] ?? false) : false;
+
                 if (! empty($row['id'])) {
                     $appointmentService = AppointmentService::findOrFail($row['id']);
 
@@ -148,6 +157,8 @@ class Form extends Component
                         'insurance_id' => $insuranceId,
                         'notes' => $row['notes'],
                         'paid' => $row['paid'] ?? false,
+                        'coaseguro_amount' => $coaseguroAmount,
+                        'coaseguro_paid' => $coaseguroPaid,
                     ];
 
                     if ($changed) {
@@ -165,6 +176,8 @@ class Form extends Component
                         'price' => $service->priceFor($insuranceId),
                         'notes' => $row['notes'],
                         'paid' => $row['paid'] ?? false,
+                        'coaseguro_amount' => $coaseguroAmount,
+                        'coaseguro_paid' => $coaseguroPaid,
                     ]);
                 }
 

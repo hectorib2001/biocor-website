@@ -81,7 +81,7 @@
                                 <option value="{{ $service->id }}">{{ $service->name }} ({{ $service->category->label() }})</option>
                             @endforeach
                         </select>
-                        <select wire:model="services.{{ $index }}.insurance_id" class="panel-select">
+                        <select wire:model.live="services.{{ $index }}.insurance_id" class="panel-select">
                             <option value="">Sin seguro (particular)</option>
                             @foreach ($insurances as $insurance)
                                 <option value="{{ $insurance->id }}">{{ $insurance->name }}</option>
@@ -98,6 +98,18 @@
                     </div>
                     @error("services.{$index}.service_id") <p class="panel-field-error">{{ $message }}</p> @enderror
                     @error("services.{$index}.insurance_id") <p class="panel-field-error">{{ $message }}</p> @enderror
+
+                    @if ($row['insurance_id'])
+                        <div class="flex flex-col sm:flex-row gap-2 sm:items-center sm:ml-2 pl-3" style="border-left: 2px solid var(--line);">
+                            <span class="text-sm font-medium" style="color: var(--grey);">Coaseguro</span>
+                            <input type="number" step="0.01" min="0" wire:model="services.{{ $index }}.coaseguro_amount" placeholder="Monto" class="panel-input sm:max-w-[9rem]">
+                            <label class="flex items-center gap-1 sm:flex-shrink-0">
+                                <input type="checkbox" wire:model="services.{{ $index }}.coaseguro_paid">
+                                Coaseguro pagado
+                            </label>
+                        </div>
+                        @error("services.{$index}.coaseguro_amount") <p class="panel-field-error">{{ $message }}</p> @enderror
+                    @endif
                 @endforeach
             </div>
 

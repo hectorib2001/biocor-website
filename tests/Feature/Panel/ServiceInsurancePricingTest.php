@@ -166,6 +166,70 @@ class ServiceInsurancePricingTest extends TestCase
         ]);
     }
 
+    public function test_coaseguro_amount_and_paid_persist_when_insured(): void
+    {
+        $this->loginAs('Registrador');
+
+        $doctor = Doctor::factory()->create();
+        $service = Service::factory()->create();
+        $insurance = Insurance::factory()->create();
+
+        $appointment = Appointment::factory()->create(['doctor_id' => $doctor->id]);
+        $appointment->appointmentServices()->create([
+            'service_id' => $service->id,
+            'insurance_id' => $insurance->id,
+            'status' => 'pending',
+            'estimated_duration_minutes' => 30,
+            'price' => $service->price,
+            'notes' => '',
+        ]);
+
+        Livewire::test(Form::class, ['appointment' => $appointment])
+            ->set('services.0.coaseguro_amount', 45.50)
+            ->set('services.0.coaseguro_paid', true)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('appointment_services', [
+            'appointment_id' => $appointment->id,
+            'coaseguro_amount' => 45.50,
+            'coaseguro_paid' => true,
+        ]);
+    }
+
+    public function test_coaseguro_is_cleared_when_insurance_is_removed(): void
+    {
+        $this->loginAs('Registrador');
+
+        $doctor = Doctor::factory()->create();
+        $service = Service::factory()->create();
+        $insurance = Insurance::factory()->create();
+
+        $appointment = Appointment::factory()->create(['doctor_id' => $doctor->id]);
+        $appointment->appointmentServices()->create([
+            'service_id' => $service->id,
+            'insurance_id' => $insurance->id,
+            'status' => 'pending',
+            'estimated_duration_minutes' => 30,
+            'price' => $service->price,
+            'notes' => '',
+            'coaseguro_amount' => 30,
+            'coaseguro_paid' => true,
+        ]);
+
+        Livewire::test(Form::class, ['appointment' => $appointment])
+            ->set('services.0.insurance_id', '')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('appointment_services', [
+            'appointment_id' => $appointment->id,
+            'insurance_id' => null,
+            'coaseguro_amount' => null,
+            'coaseguro_paid' => false,
+        ]);
+    }
+
     public function test_completed_service_line_cannot_be_removed_from_appointment(): void
     {
         $this->loginAs('Registrador');
