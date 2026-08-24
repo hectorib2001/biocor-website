@@ -167,6 +167,153 @@ class RevenueSplitTest extends TestCase
         $this->assertSame('60.00', $split->doctor_pct);
     }
 
+    public function test_appointment_referral_scales_doctor_and_clinic_from_configured_rate(): void
+    {
+        $doctor = Doctor::factory()->create();
+        $this->loginAs('Medico', ['doctor_id' => $doctor->id]);
+
+        $service = Service::factory()->create(['category' => 'STUDY', 'price' => 200]);
+
+        DoctorServiceRate::factory()->create([
+            'doctor_id' => $doctor->id,
+            'category' => 'STUDY',
+            'service_id' => $service->id,
+            'doctor_pct' => 60,
+            'clinic_pct' => 40,
+            'referral_pct' => 0,
+        ]);
+
+        $appointment = Appointment::factory()->create([
+            'doctor_id' => $doctor->id,
+            'referral_pct' => 15,
+            'referral_name' => 'Dra. Externa',
+        ]);
+        $appointmentService = $appointment->appointmentServices()->create([
+            'service_id' => $service->id,
+            'status' => 'pending',
+            'estimated_duration_minutes' => 30,
+            'price' => 200,
+            'notes' => '',
+        ]);
+
+        Livewire::test(Capture::class, ['appointmentService' => $appointmentService])
+            ->assertSet('doctor_pct', 51.0)
+            ->assertSet('clinic_pct', 34.0)
+            ->assertSet('referral_pct', 15.0)
+            ->assertSet('referral_name', 'Dra. Externa')
+            ->call('save', true)
+            ->assertHasNoErrors();
+
+        $split = RevenueSplit::where('appointment_service_id', $appointmentService->id)->firstOrFail();
+
+        $this->assertSame('102.00', $split->doctor_amount);
+        $this->assertSame('68.00', $split->clinic_amount);
+        $this->assertSame('30.00', $split->referral_amount);
+        $this->assertSame('Dra. Externa', $split->referral_name);
+    }
+
+    public function test_appointment_referral_with_no_configured_rate_leaves_doctor_and_clinic_at_zero(): void
+    {
+        $doctor = Doctor::factory()->create();
+        $this->loginAs('Medico', ['doctor_id' => $doctor->id]);
+
+        $service = Service::factory()->create(['category' => 'STUDY', 'price' => 100]);
+
+        $appointment = Appointment::factory()->create([
+            'doctor_id' => $doctor->id,
+            'referral_pct' => 20,
+            'referral_name' => 'Dr. Externo',
+        ]);
+        $appointmentService = $appointment->appointmentServices()->create([
+            'service_id' => $service->id,
+            'status' => 'pending',
+            'estimated_duration_minutes' => 30,
+            'price' => 100,
+            'notes' => '',
+        ]);
+
+        Livewire::test(Capture::class, ['appointmentService' => $appointmentService])
+            ->assertSet('doctor_pct', 0.0)
+            ->assertSet('clinic_pct', 0.0)
+            ->assertSet('referral_pct', 20.0)
+            ->call('save', true)
+            ->assertHasErrors('doctor_pct');
+    }
+
+    public function test_appointment_without_referral_behaves_as_before(): void
+    {
+        $doctor = Doctor::factory()->create();
+        $this->loginAs('Medico', ['doctor_id' => $doctor->id]);
+
+        $service = Service::factory()->create(['category' => 'STUDY', 'price' => 200]);
+
+        DoctorServiceRate::factory()->create([
+            'doctor_id' => $doctor->id,
+            'category' => 'STUDY',
+            'service_id' => $service->id,
+            'doctor_pct' => 60,
+            'clinic_pct' => 40,
+            'referral_pct' => 0,
+        ]);
+
+        $appointment = Appointment::factory()->create(['doctor_id' => $doctor->id]);
+        $appointmentService = $appointment->appointmentServices()->create([
+            'service_id' => $service->id,
+            'status' => 'pending',
+            'estimated_duration_minutes' => 30,
+            'price' => 200,
+            'notes' => '',
+        ]);
+
+        Livewire::test(Capture::class, ['appointmentService' => $appointmentService])
+            ->assertSet('doctor_pct', 60.0)
+            ->assertSet('clinic_pct', 40.0)
+            ->assertSet('referral_pct', 0.0);
+    }
+
+    public function test_staff_can_still_override_the_appointment_driven_referral_prefill(): void
+    {
+        $doctor = Doctor::factory()->create();
+        $this->loginAs('Medico', ['doctor_id' => $doctor->id]);
+
+        $service = Service::factory()->create(['category' => 'STUDY', 'price' => 200]);
+
+        DoctorServiceRate::factory()->create([
+            'doctor_id' => $doctor->id,
+            'category' => 'STUDY',
+            'service_id' => $service->id,
+            'doctor_pct' => 60,
+            'clinic_pct' => 40,
+            'referral_pct' => 0,
+        ]);
+
+        $appointment = Appointment::factory()->create([
+            'doctor_id' => $doctor->id,
+            'referral_pct' => 15,
+            'referral_name' => 'Dra. Externa',
+        ]);
+        $appointmentService = $appointment->appointmentServices()->create([
+            'service_id' => $service->id,
+            'status' => 'pending',
+            'estimated_duration_minutes' => 30,
+            'price' => 200,
+            'notes' => '',
+        ]);
+
+        Livewire::test(Capture::class, ['appointmentService' => $appointmentService])
+            ->set('doctor_pct', 70)
+            ->set('clinic_pct', 20)
+            ->set('referral_pct', 10)
+            ->set('referral_name', 'Otro referido')
+            ->call('save', true)
+            ->assertHasNoErrors();
+
+        $split = RevenueSplit::where('appointment_service_id', $appointmentService->id)->firstOrFail();
+
+        $this->assertSame('20.00', $split->referral_amount);
+        $this->assertSame('Otro referido', $split->referral_name);
+    }
+
     public function test_consultation_rate_is_doctor_wide_regardless_of_specific_service(): void
     {
         $doctor = Doctor::factory()->create();

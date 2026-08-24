@@ -38,6 +38,12 @@ class Form extends Component
 
     public string $notes = '';
 
+    public bool $has_referral = false;
+
+    public ?string $referral_pct = null;
+
+    public string $referral_name = '';
+
     /** @var array<int, array{id: ?int, service_id: ?int, insurance_id: ?int, notes: string, paid: bool, coaseguro_amount: ?string, coaseguro_paid: bool, status: string}> */
     public array $services = [];
 
@@ -55,6 +61,12 @@ class Form extends Component
             $this->status = $appointment->status->value;
             $this->reason = (string) $appointment->reason;
             $this->notes = (string) $appointment->notes;
+
+            if ($appointment->referral_pct !== null) {
+                $this->has_referral = true;
+                $this->referral_pct = (string) $appointment->referral_pct;
+                $this->referral_name = (string) $appointment->referral_name;
+            }
 
             $this->services = $appointment->appointmentServices->map(fn (AppointmentService $service) => [
                 'id' => $service->id,
@@ -100,6 +112,8 @@ class Form extends Component
             'status' => ['required', Rule::enum(AppointmentStatus::class)],
             'reason' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
+            'referral_pct' => [Rule::requiredIf($this->has_referral), 'nullable', 'numeric', 'between:0,100'],
+            'referral_name' => ['nullable', 'string', 'max:150'],
             'services' => ['array'],
             'services.*.id' => ['nullable', 'integer'],
             'services.*.service_id' => ['required', 'exists:services,id'],
@@ -110,7 +124,12 @@ class Form extends Component
             'services.*.coaseguro_paid' => ['boolean'],
         ]);
 
-        DB::transaction(function () use ($data) {
+        // Referral only applies when explicitly enabled — unchecking the box
+        // always clears any previously saved referral, regardless of stale input values.
+        $referralPct = $this->has_referral ? $data['referral_pct'] : null;
+        $referralName = $this->has_referral ? ($data['referral_name'] ?: null) : null;
+
+        DB::transaction(function () use ($data, $referralPct, $referralName) {
             if ($this->appointment) {
                 $this->appointment->update([
                     'patient_id' => $data['patient_id'],
@@ -120,6 +139,8 @@ class Form extends Component
                     'status' => $data['status'],
                     'reason' => $data['reason'],
                     'notes' => $data['notes'],
+                    'referral_pct' => $referralPct,
+                    'referral_name' => $referralName,
                 ]);
             } else {
                 $this->appointment = Appointment::create([
@@ -131,6 +152,8 @@ class Form extends Component
                     'status' => $data['status'],
                     'reason' => $data['reason'],
                     'notes' => $data['notes'],
+                    'referral_pct' => $referralPct,
+                    'referral_name' => $referralName,
                 ]);
             }
 

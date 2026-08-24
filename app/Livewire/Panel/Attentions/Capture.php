@@ -106,6 +106,26 @@ class Capture extends Component
         $this->doctor_pct = $rate ? (float) $rate->doctor_pct : 0.0;
         $this->clinic_pct = $rate ? (float) $rate->clinic_pct : 0.0;
         $this->referral_pct = $rate ? (float) $rate->referral_pct : 0.0;
+
+        // A referral registered on the appointment itself takes priority over
+        // the configured rate's referral leg — rescale doctor/clinic from their
+        // configured ratio so the three percentages still sum to 100.
+        if ($appointment->referral_pct !== null) {
+            $appointmentReferralPct = (float) $appointment->referral_pct;
+            $baseTotal = $this->doctor_pct + $this->clinic_pct;
+            $remaining = 100 - $appointmentReferralPct;
+
+            if ($baseTotal > 0) {
+                $this->doctor_pct = round($this->doctor_pct * $remaining / $baseTotal, 2);
+                $this->clinic_pct = round($remaining - $this->doctor_pct, 2);
+            } else {
+                $this->doctor_pct = 0.0;
+                $this->clinic_pct = 0.0;
+            }
+
+            $this->referral_pct = $appointmentReferralPct;
+            $this->referral_name = (string) $appointment->referral_name;
+        }
     }
 
     public function save(bool $finish = false): void

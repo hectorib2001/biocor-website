@@ -23,6 +23,8 @@ class Appointment extends Model
         'confirmed_at',
         'reason',
         'notes',
+        'referral_pct',
+        'referral_name',
     ];
 
     protected function casts(): array
@@ -31,6 +33,7 @@ class Appointment extends Model
             'scheduled_at' => 'datetime',
             'confirmed_at' => 'datetime',
             'status' => AppointmentStatus::class,
+            'referral_pct' => 'decimal:2',
         ];
     }
 

@@ -152,6 +152,86 @@ class AppointmentsCrudTest extends TestCase
         $this->assertNull(session('warning'));
     }
 
+    public function test_referral_pct_and_name_persist_when_has_referral_is_checked(): void
+    {
+        $this->loginAs('Registrador');
+
+        $patient = Patient::factory()->create();
+        $doctor = Doctor::factory()->create();
+        $service = Service::factory()->create();
+
+        Livewire::test(Form::class, ['appointment' => null])
+            ->set('patient_id', $patient->id)
+            ->set('doctor_id', $doctor->id)
+            ->set('scheduled_at', now()->addDay()->setTime(10, 0)->format('Y-m-d\TH:i'))
+            ->set('estimated_duration_minutes', 30)
+            ->set('services.0.service_id', $service->id)
+            ->set('has_referral', true)
+            ->set('referral_pct', 15)
+            ->set('referral_name', 'Dra. Externa')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('appointments', [
+            'patient_id' => $patient->id,
+            'referral_pct' => 15,
+            'referral_name' => 'Dra. Externa',
+        ]);
+    }
+
+    public function test_referral_pct_is_required_when_has_referral_is_checked(): void
+    {
+        $this->loginAs('Registrador');
+
+        $patient = Patient::factory()->create();
+        $doctor = Doctor::factory()->create();
+        $service = Service::factory()->create();
+
+        Livewire::test(Form::class, ['appointment' => null])
+            ->set('patient_id', $patient->id)
+            ->set('doctor_id', $doctor->id)
+            ->set('scheduled_at', now()->addDay()->setTime(10, 0)->format('Y-m-d\TH:i'))
+            ->set('estimated_duration_minutes', 30)
+            ->set('services.0.service_id', $service->id)
+            ->set('has_referral', true)
+            ->set('referral_pct', '')
+            ->call('save')
+            ->assertHasErrors('referral_pct');
+    }
+
+    public function test_referral_is_cleared_when_has_referral_is_unchecked(): void
+    {
+        $this->loginAs('Registrador');
+
+        $doctor = Doctor::factory()->create();
+        $service = Service::factory()->create();
+
+        $appointment = Appointment::factory()->create([
+            'doctor_id' => $doctor->id,
+            'referral_pct' => 15,
+            'referral_name' => 'Dra. Externa',
+        ]);
+        $appointment->appointmentServices()->create([
+            'service_id' => $service->id,
+            'status' => 'pending',
+            'estimated_duration_minutes' => 30,
+            'price' => $service->price,
+            'notes' => '',
+        ]);
+
+        Livewire::test(Form::class, ['appointment' => $appointment])
+            ->assertSet('has_referral', true)
+            ->set('has_referral', false)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('appointments', [
+            'id' => $appointment->id,
+            'referral_pct' => null,
+            'referral_name' => null,
+        ]);
+    }
+
     public function test_medico_cannot_edit_another_doctors_appointment(): void
     {
         $ownDoctor = Doctor::factory()->create();

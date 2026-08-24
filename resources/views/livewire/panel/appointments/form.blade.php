@@ -69,6 +69,28 @@
         </div>
 
         <div>
+            <label class="flex items-center gap-2">
+                <input type="checkbox" wire:model.live="has_referral">
+                Tiene referido
+            </label>
+
+            @if ($has_referral)
+                <div class="flex flex-col sm:flex-row gap-2 mt-2 pl-3" style="border-left: 2px solid var(--line);">
+                    <div class="sm:max-w-[9rem]">
+                        <label class="panel-label" for="referral_pct">% Referido</label>
+                        <input type="number" step="0.01" min="0" max="100" id="referral_pct" wire:model="referral_pct" class="panel-input">
+                        @error('referral_pct') <p class="panel-field-error">{{ $message }}</p> @enderror
+                    </div>
+                    <div class="flex-1">
+                        <label class="panel-label" for="referral_name">Nombre del referido</label>
+                        <input type="text" id="referral_name" wire:model="referral_name" class="panel-input">
+                        @error('referral_name') <p class="panel-field-error">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+            @endif
+        </div>
+
+        <div>
             <h3 class="font-semibold mb-2">Servicios de la cita</h3>
 
             <div class="space-y-2">

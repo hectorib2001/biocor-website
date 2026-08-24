@@ -57,6 +57,13 @@
         <div class="border-t pt-4" style="border-color: var(--line);">
             <h3 class="font-semibold mb-2">Reparto de ingresos</h3>
 
+            @if ($appointmentService->appointment->referral_pct !== null)
+                <p class="mb-3 text-sm" style="color: var(--grey);">
+                    Esta cita tiene un referido registrado: <strong>{{ $appointmentService->appointment->referral_name ?: 'Sin nombre' }}</strong>
+                    ({{ $appointmentService->appointment->referral_pct }}%). Los porcentajes de médico y clínica ya fueron ajustados a continuación.
+                </p>
+            @endif
+
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                     <label class="panel-label" for="doctor_pct">% Médico</label>
