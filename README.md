@@ -13,6 +13,7 @@ El repositorio contiene dos aplicaciones independientes dentro del mismo proyect
 - Blade + [Livewire](https://livewire.laravel.com/) 3 (panel interno) + [Volt](https://livewire.laravel.com/docs/volt) (pantallas de autenticación de [Breeze](https://laravel.com/docs/starter-kits))
 - [spatie/laravel-permission](https://spatie.be/docs/laravel-permission) para roles
 - Tailwind CSS v4 + Vite
+- [Chart.js](https://www.chartjs.org/) para los gráficos del dashboard financiero
 - SQLite en desarrollo
 
 ## Requisitos
@@ -46,14 +47,14 @@ Levanta simultáneamente `php artisan serve`, el worker de colas y `vite` en mod
 
 | Rol | Acceso |
 |---|---|
-| **Administrador** | Gestión completa: usuarios, pacientes, médicos, servicios, horarios, citas y bitácora de auditoría. |
+| **Administrador** | Gestión completa: usuarios, pacientes, médicos, servicios, seguros, comisiones por médico, horarios y bitácora de auditoría. |
 | **Registrador** | Crea pacientes y agenda citas/estudios. |
-| **Médico** | Ve y edita su propia agenda, y registra consultas/estudios de sus atenciones. |
-| **Financiero** | Acceso de solo lectura a citas y servicios (dashboards financieros: próximamente). |
+| **Médico** | Ve y edita su propia agenda, registra consultas/estudios de sus atenciones, y gestiona sus propias excepciones de horario (días libres u horario especial). |
+| **Financiero** | Acceso de solo lectura a citas y servicios, más el dashboard financiero (`/panel/financiero`): ingresos por médico/estudio y reparto médico/clínica/referido. |
 
 Todo cambio a las entidades principales (pacientes, médicos, citas, etc.) queda registrado automáticamente en la bitácora de auditoría, visible para el Administrador en `/panel/bitacora`.
 
-El sistema **no procesa pagos** — el campo `price` en servicios es solo informativo.
+El sistema **no procesa pagos** (no hay pasarela de pago ni transacciones) — el precio de cada servicio, las tarifas por seguro y el reparto de ingresos entre médico/clínica/referido son solo para cálculo y reporte interno; lo "pagado"/"coaseguro pagado" son casillas que el personal marca manualmente, no hay ningún cobro real involucrado.
 
 ## Tests
 
