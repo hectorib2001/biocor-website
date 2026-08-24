@@ -96,6 +96,13 @@
                 </header>
 
                 <main class="panel-content">
+                    @if (session('status'))
+                        <div class="panel-alert panel-alert-success">{{ session('status') }}</div>
+                    @endif
+                    @if (session('warning'))
+                        <div class="panel-alert panel-alert-warning">{{ session('warning') }}</div>
+                    @endif
+
                     {{ $slot }}
                 </main>
             </div>

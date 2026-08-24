@@ -1,8 +1,10 @@
+@php $dayNames = [1 => 'Lun', 2 => 'Mar', 3 => 'Mié', 4 => 'Jue', 5 => 'Vie', 6 => 'Sáb', 7 => 'Dom']; @endphp
+
 <div class="space-y-4">
     <div class="flex flex-wrap justify-between items-center gap-4">
         <select wire:model.live="doctor_id" class="panel-select w-full sm:max-w-xs sm:w-auto" @if(auth()->user()->hasRole('Medico')) disabled @endif>
             <option value="">Todos los médicos</option>
-            @foreach ($doctors as $doctor)
+            @foreach ($allDoctors as $doctor)
                 <option value="{{ $doctor->id }}">{{ $doctor->fullName() }}</option>
             @endforeach
         </select>
@@ -18,38 +20,44 @@
                 <thead>
                     <tr>
                         <th>Médico</th>
-                        <th>Día</th>
-                        <th>Desde</th>
-                        <th>Hasta</th>
-                        <th>Activo</th>
+                        <th>Horario semanal</th>
+                        <th>Excepciones próximas</th>
                         <th></th>
                     </tr>
                 </thead>
                 <tbody>
-                    @php
-                        $dayNames = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 => 'Viernes', 6 => 'Sábado', 7 => 'Domingo'];
-                    @endphp
-                    @foreach ($schedules as $schedule)
+                    @forelse ($doctors as $doctor)
                         <tr>
-                            <td>{{ $schedule->doctor->fullName() }}</td>
-                            <td>{{ $dayNames[$schedule->day_of_week] ?? $schedule->day_of_week }}</td>
-                            <td>{{ \Illuminate\Support\Carbon::parse($schedule->start_time)->format('H:i') }}</td>
-                            <td>{{ \Illuminate\Support\Carbon::parse($schedule->end_time)->format('H:i') }}</td>
+                            <td>{{ $doctor->fullName() }}</td>
                             <td>
-                                <span class="panel-badge {{ $schedule->active ? 'panel-badge-green' : 'panel-badge-grey' }}">
-                                    {{ $schedule->active ? 'Activo' : 'Inactivo' }}
-                                </span>
+                                <div class="flex flex-wrap gap-1">
+                                    @foreach ($doctor->schedules->where('active', true) as $schedule)
+                                        <span class="panel-badge panel-badge-green">
+                                            {{ $dayNames[$schedule->day_of_week] ?? $schedule->day_of_week }}
+                                            {{ \Illuminate\Support\Carbon::parse($schedule->start_time)->format('H:i') }}-{{ \Illuminate\Support\Carbon::parse($schedule->end_time)->format('H:i') }}
+                                        </span>
+                                    @endforeach
+                                    @if ($doctor->schedules->where('active', true)->isEmpty())
+                                        <span class="panel-badge panel-badge-grey">Sin días activos</span>
+                                    @endif
+                                </div>
                             </td>
-                            <td class="flex flex-wrap gap-3">
-                                @can('update', $schedule)
-                                    <a href="{{ route('panel.doctor-schedules.edit', $schedule) }}" wire:navigate style="color: var(--green-700);">Editar</a>
-                                @endcan
-                                @can('delete', $schedule)
-                                    <button wire:click="delete({{ $schedule->id }})" wire:confirm="¿Eliminar este horario?" style="color: var(--clay-900);">Eliminar</button>
-                                @endcan
+                            <td>
+                                @if ($doctor->upcoming_exceptions_count > 0)
+                                    <span class="panel-badge panel-badge-clay">{{ $doctor->upcoming_exceptions_count }}</span>
+                                @else
+                                    <span style="color: var(--grey);">—</span>
+                                @endif
+                            </td>
+                            <td>
+                                <a href="{{ route('panel.doctor-schedules.edit', $doctor) }}" wire:navigate style="color: var(--green-700);">Editar</a>
                             </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="4" style="color: var(--grey);">Ningún médico tiene un horario configurado todavía.</td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>

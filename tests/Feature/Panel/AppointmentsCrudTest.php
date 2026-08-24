@@ -5,8 +5,10 @@ namespace Tests\Feature\Panel;
 use App\Livewire\Panel\Appointments\Form;
 use App\Models\Appointment;
 use App\Models\Doctor;
+use App\Models\DoctorSchedule;
 use App\Models\Patient;
 use App\Models\Service;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\Concerns\ActsAsPanelRole;
@@ -87,6 +89,67 @@ class AppointmentsCrudTest extends TestCase
             ->set('services.0.service_id', $service->id)
             ->call('save')
             ->assertHasNoErrors();
+    }
+
+    public function test_booking_outside_doctor_hours_saves_and_flashes_a_warning(): void
+    {
+        $this->loginAs('Registrador');
+
+        $doctor = Doctor::factory()->create();
+        $monday = Carbon::parse('next monday');
+
+        DoctorSchedule::factory()->create([
+            'doctor_id' => $doctor->id,
+            'day_of_week' => $monday->dayOfWeekIso,
+            'start_time' => '08:00',
+            'end_time' => '17:00',
+            'active' => true,
+        ]);
+
+        $patient = Patient::factory()->create();
+        $service = Service::factory()->create();
+
+        Livewire::test(Form::class, ['appointment' => null])
+            ->set('patient_id', $patient->id)
+            ->set('doctor_id', $doctor->id)
+            ->set('scheduled_at', $monday->copy()->setTime(18, 0)->format('Y-m-d\TH:i'))
+            ->set('estimated_duration_minutes', 30)
+            ->set('services.0.service_id', $service->id)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('appointments', ['patient_id' => $patient->id, 'doctor_id' => $doctor->id]);
+        $this->assertNotNull(session('warning'));
+    }
+
+    public function test_booking_inside_doctor_hours_does_not_flash_a_warning(): void
+    {
+        $this->loginAs('Registrador');
+
+        $doctor = Doctor::factory()->create();
+        $monday = Carbon::parse('next monday');
+
+        DoctorSchedule::factory()->create([
+            'doctor_id' => $doctor->id,
+            'day_of_week' => $monday->dayOfWeekIso,
+            'start_time' => '08:00',
+            'end_time' => '17:00',
+            'active' => true,
+        ]);
+
+        $patient = Patient::factory()->create();
+        $service = Service::factory()->create();
+
+        Livewire::test(Form::class, ['appointment' => null])
+            ->set('patient_id', $patient->id)
+            ->set('doctor_id', $doctor->id)
+            ->set('scheduled_at', $monday->copy()->setTime(10, 0)->format('Y-m-d\TH:i'))
+            ->set('estimated_duration_minutes', 30)
+            ->set('services.0.service_id', $service->id)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertNull(session('warning'));
     }
 
     public function test_medico_cannot_edit_another_doctors_appointment(): void

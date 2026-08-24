@@ -26,26 +26,20 @@ class Index extends Component
         }
     }
 
-    public function delete(DoctorSchedule $schedule): void
-    {
-        $this->authorize('delete', $schedule);
-
-        $schedule->delete();
-    }
-
     public function render(): View
     {
-        $schedules = DoctorSchedule::query()
-            ->when($this->doctor_id, fn ($query) => $query->where('doctor_id', $this->doctor_id))
-            ->with('doctor')
-            ->orderBy('doctor_id')
-            ->orderBy('day_of_week')
+        $doctors = Doctor::query()
+            ->whereHas('schedules')
+            ->when($this->doctor_id, fn ($query) => $query->where('id', $this->doctor_id))
+            ->with(['schedules' => fn ($query) => $query->orderBy('day_of_week')])
+            ->withCount(['scheduleExceptions as upcoming_exceptions_count' => fn ($query) => $query->where('date', '>=', today())])
+            ->orderBy('paternal_last_name')
             ->get();
 
         return view('livewire.panel.doctor-schedules.index', [
             'title' => 'Horarios de médicos',
-            'schedules' => $schedules,
-            'doctors' => Doctor::orderBy('paternal_last_name')->get(),
+            'doctors' => $doctors,
+            'allDoctors' => Doctor::whereHas('schedules')->orderBy('paternal_last_name')->get(),
         ]);
     }
 }

@@ -35,6 +35,11 @@ class Doctor extends Model
         return $this->hasMany(DoctorSchedule::class);
     }
 
+    public function scheduleExceptions(): HasMany
+    {
+        return $this->hasMany(DoctorScheduleException::class);
+    }
+
     public function appointments(): HasMany
     {
         return $this->hasMany(Appointment::class);

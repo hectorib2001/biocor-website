@@ -63,6 +63,16 @@ class RoleAccessMatrixTest extends TestCase
             ['panel.financials.index', 'Financiero', true],
             ['panel.financials.index', 'Registrador', false],
             ['panel.financials.index', 'Medico', false],
+
+            ['panel.doctor-schedules.index', 'Administrador', true],
+            ['panel.doctor-schedules.index', 'Registrador', true],
+            ['panel.doctor-schedules.index', 'Medico', true],
+            ['panel.doctor-schedules.index', 'Financiero', false],
+
+            ['panel.doctor-schedules.create', 'Administrador', true],
+            ['panel.doctor-schedules.create', 'Registrador', false],
+            ['panel.doctor-schedules.create', 'Medico', false],
+            ['panel.doctor-schedules.create', 'Financiero', false],
         ];
     }
 

@@ -244,6 +244,26 @@ body.panel {
   margin-top: 0.3rem;
 }
 
+.panel-alert {
+  border-radius: var(--radius);
+  padding: 0.85rem 1.1rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.panel-alert-success {
+  background: var(--green-100);
+  color: var(--green-900);
+  border: 1px solid var(--green-100);
+}
+
+.panel-alert-warning {
+  background: var(--clay-100);
+  color: var(--clay-900);
+  border: 1px solid var(--clay-300);
+}
+
 .panel-stat-tile {
   background: var(--paper);
   border: 1px solid var(--line);

@@ -32,6 +32,7 @@ Route::middleware(['auth', 'verified'])->prefix('panel')->name('panel.')->group(
 
         Route::get('medicos', Doctors\Index::class)->name('doctors.index');
         Route::get('horarios', DoctorSchedules\Index::class)->name('doctor-schedules.index');
+        Route::get('horarios/{doctor}/editar', DoctorSchedules\Form::class)->name('doctor-schedules.edit');
     });
 
     Route::middleware('role:Administrador|Registrador')->group(function () {
@@ -40,8 +41,7 @@ Route::middleware(['auth', 'verified'])->prefix('panel')->name('panel.')->group(
         Route::get('medicos/nuevo', Doctors\Form::class)->name('doctors.create');
         Route::get('medicos/{doctor}/editar', Doctors\Form::class)->name('doctors.edit');
 
-        Route::get('horarios/nuevo', DoctorSchedules\Form::class)->name('doctor-schedules.create');
-        Route::get('horarios/{schedule}/editar', DoctorSchedules\Form::class)->name('doctor-schedules.edit');
+        Route::get('horarios/nuevo', DoctorSchedules\Create::class)->name('doctor-schedules.create');
 
         Route::get('citas/nueva', Appointments\Form::class)->name('appointments.create');
     });

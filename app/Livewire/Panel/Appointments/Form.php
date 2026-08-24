@@ -11,6 +11,8 @@ use App\Models\Insurance;
 use App\Models\Patient;
 use App\Models\Service;
 use App\Rules\NoDoctorScheduleConflict;
+use App\Services\DoctorScheduleAvailability;
+use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -197,6 +199,16 @@ class Form extends Component
         });
 
         session()->flash('status', 'Cita guardada correctamente.');
+
+        $doctor = Doctor::find($data['doctor_id']);
+
+        if ($doctor && ! app(DoctorScheduleAvailability::class)->isWithinSchedule(
+            $doctor,
+            Carbon::parse($data['scheduled_at']),
+            $data['estimated_duration_minutes'],
+        )) {
+            session()->flash('warning', 'Este horario está fuera del horario habitual del médico.');
+        }
 
         $this->redirectRoute('panel.appointments.index', navigate: true);
     }

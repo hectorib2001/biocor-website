@@ -4,10 +4,6 @@
         · Servicio: <strong>{{ $appointmentService->service->name }}</strong>
     </p>
 
-    @if (session('status'))
-        <div class="panel-badge panel-badge-green mb-4">{{ session('status') }}</div>
-    @endif
-
     <form wire:submit="save" class="space-y-4">
         @if ($appointmentService->service->category->value === 'CONSULTATION')
             <div>
