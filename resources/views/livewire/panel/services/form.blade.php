@@ -41,6 +41,29 @@
             <label for="active">Activo</label>
         </div>
 
+        <div class="sm:col-span-2">
+            <h3 class="font-semibold mb-2">Precios por seguro</h3>
+
+            <div class="space-y-2">
+                @foreach ($insurancePrices as $index => $row)
+                    <div class="flex flex-col sm:flex-row gap-2 sm:items-start">
+                        <select wire:model="insurancePrices.{{ $index }}.insurance_id" class="panel-select">
+                            <option value="">Selecciona un seguro</option>
+                            @foreach ($insurances as $insurance)
+                                <option value="{{ $insurance->id }}">{{ $insurance->name }}</option>
+                            @endforeach
+                        </select>
+                        <input type="number" step="0.01" wire:model="insurancePrices.{{ $index }}.price" placeholder="Precio" class="panel-input">
+                        <button type="button" wire:click="removeInsurancePrice({{ $index }})" class="panel-btn panel-btn-secondary sm:flex-shrink-0">Quitar</button>
+                    </div>
+                    @error("insurancePrices.{$index}.insurance_id") <p class="panel-field-error">{{ $message }}</p> @enderror
+                    @error("insurancePrices.{$index}.price") <p class="panel-field-error">{{ $message }}</p> @enderror
+                @endforeach
+            </div>
+
+            <button type="button" wire:click="addInsurancePrice" class="panel-btn panel-btn-secondary mt-3">Agregar precio por seguro</button>
+        </div>
+
         <div class="sm:col-span-2 flex gap-3">
             <button type="submit" class="panel-btn panel-btn-primary">Guardar</button>
             <a href="{{ route('panel.services.index') }}" wire:navigate class="panel-btn panel-btn-secondary">Cancelar</a>

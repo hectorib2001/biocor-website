@@ -28,6 +28,55 @@ php artisan migrate:fresh --seed   # rebuild dev DB (sqlite) with roles/admin/se
 
 There is no separate lint command configured (no Pint/ESLint script wired into composer.json/package.json).
 
+## Project structure
+
+```
+app/
+  Enums/                  AppointmentStatus, ServiceCategory, WorkStatus
+  Http/Controllers/       Thin controllers (Auth/ only — panel logic lives in Livewire)
+  Livewire/
+    Actions/              One-off Livewire actions (e.g. Logout)
+    Forms/                Livewire Form objects (e.g. LoginForm, used by Volt auth pages)
+    Panel/                One folder per panel entity: Agenda, Appointments, Attentions,
+                           AuditLog, Doctors, DoctorSchedules, Patients, Services, Users
+                           (+ top-level Dashboard.php). Each entity folder holds
+                           Index.php + Form.php — see "Livewire component pattern" below.
+  Models/                 Appointment, AppointmentService, Attention, AuditLog,
+                           Consultation, Doctor, DoctorSchedule, Patient, Service,
+                           Study, User (+ Models/Concerns/Auditable trait)
+  Policies/                One per authorizable model (naming-convention auto-discovered)
+  Rules/                  NoDoctorScheduleConflict (custom validation rule)
+  Services/               AuditLogger (writes the bitácora; called only by Auditable)
+  View/Components/        AppLayout, GuestLayout (Blade class-based components)
+
+resources/
+  css/{website,panel,shared}/   Separate stylesheets per app + shared design tokens
+  js/{website,panel}/            Separate JS entry points per app
+  views/
+    layouts/               app.blade.php, guest.blade.php, panel.blade.php
+    livewire/
+      panel/                Blade views mirroring app/Livewire/Panel/* (one dir per entity)
+      pages/, profile/, layout/   Volt/Breeze auth + profile pages
+    components/             Shared Blade components
+    partials/               Landing-page partials
+    welcome.blade.php        Public marketing site (single view)
+
+routes/
+  web.php     Marketing route + dashboard/profile redirects
+  auth.php    Breeze Volt login, password reset
+  panel.php   Everything under /panel, grouped by role: middleware
+  console.php Artisan console routes
+
+database/
+  migrations/, factories/, seeders/   RoleSeeder seeds the 4 roles + demo data
+
+tests/
+  Feature/Panel/    Per-entity feature tests (mirrors app/Livewire/Panel/*)
+  Feature/Auth/     Breeze auth flow tests
+  Unit/
+  Concerns/         ActsAsPanelRole trait (see "Tests" below)
+```
+
 ## Architecture
 
 ### Two apps, one repo

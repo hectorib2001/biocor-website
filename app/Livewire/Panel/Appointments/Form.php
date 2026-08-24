@@ -3,9 +3,11 @@
 namespace App\Livewire\Panel\Appointments;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\WorkStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentService;
 use App\Models\Doctor;
+use App\Models\Insurance;
 use App\Models\Patient;
 use App\Models\Service;
 use App\Rules\NoDoctorScheduleConflict;
@@ -34,7 +36,7 @@ class Form extends Component
 
     public string $notes = '';
 
-    /** @var array<int, array{id: ?int, service_id: ?int, notes: string}> */
+    /** @var array<int, array{id: ?int, service_id: ?int, insurance_id: ?int, notes: string, paid: bool, status: string}> */
     public array $services = [];
 
     public function mount(?Appointment $appointment = null): void
@@ -55,7 +57,10 @@ class Form extends Component
             $this->services = $appointment->appointmentServices->map(fn (AppointmentService $service) => [
                 'id' => $service->id,
                 'service_id' => $service->service_id,
+                'insurance_id' => $service->insurance_id,
                 'notes' => (string) $service->notes,
+                'paid' => $service->paid,
+                'status' => $service->status->value,
             ])->all();
         }
 
@@ -66,7 +71,7 @@ class Form extends Component
 
     public function addService(): void
     {
-        $this->services[] = ['id' => null, 'service_id' => null, 'notes' => ''];
+        $this->services[] = ['id' => null, 'service_id' => null, 'insurance_id' => null, 'notes' => '', 'paid' => false, 'status' => 'pending'];
     }
 
     public function removeService(int $index): void
@@ -92,8 +97,11 @@ class Form extends Component
             'reason' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
             'services' => ['array'],
+            'services.*.id' => ['nullable', 'integer'],
             'services.*.service_id' => ['required', 'exists:services,id'],
+            'services.*.insurance_id' => ['nullable', 'exists:insurances,id'],
             'services.*.notes' => ['nullable', 'string'],
+            'services.*.paid' => ['boolean'],
         ]);
 
         DB::transaction(function () use ($data) {
@@ -124,27 +132,55 @@ class Form extends Component
 
             foreach ($data['services'] as $row) {
                 $service = Service::findOrFail($row['service_id']);
+                $insuranceId = $row['insurance_id'] ?: null;
 
                 if (! empty($row['id'])) {
                     $appointmentService = AppointmentService::findOrFail($row['id']);
-                    $appointmentService->update([
+
+                    // Price/duration are only re-snapshotted when the insurance or
+                    // service selection actually changes on this line — editing notes
+                    // or the paid flag must not retroactively alter an already-booked price.
+                    $changed = $appointmentService->insurance_id !== $insuranceId
+                        || $appointmentService->service_id !== $service->id;
+
+                    $updateData = [
                         'service_id' => $service->id,
+                        'insurance_id' => $insuranceId,
                         'notes' => $row['notes'],
-                    ]);
+                        'paid' => $row['paid'] ?? false,
+                    ];
+
+                    if ($changed) {
+                        $updateData['price'] = $service->priceFor($insuranceId);
+                        $updateData['estimated_duration_minutes'] = $service->estimated_duration_minutes;
+                    }
+
+                    $appointmentService->update($updateData);
                 } else {
                     $appointmentService = $this->appointment->appointmentServices()->create([
                         'service_id' => $service->id,
+                        'insurance_id' => $insuranceId,
                         'status' => 'pending',
                         'estimated_duration_minutes' => $service->estimated_duration_minutes,
-                        'price' => $service->price,
+                        'price' => $service->priceFor($insuranceId),
                         'notes' => $row['notes'],
+                        'paid' => $row['paid'] ?? false,
                     ]);
                 }
 
                 $keepIds[] = $appointmentService->id;
             }
 
-            $this->appointment->appointmentServices()->whereNotIn('id', $keepIds)->delete();
+            // A completed service line already has a revenue-split ledger entry —
+            // never let it be removed from the appointment.
+            $completedIds = $this->appointment->appointmentServices()
+                ->where('status', WorkStatus::Completed)
+                ->pluck('id');
+
+            $this->appointment->appointmentServices()
+                ->whereNotIn('id', $keepIds)
+                ->whereNotIn('id', $completedIds)
+                ->delete();
         });
 
         session()->flash('status', 'Cita guardada correctamente.');
@@ -159,6 +195,7 @@ class Form extends Component
             'patients' => Patient::where('active', true)->orderBy('paternal_last_name')->get(),
             'doctors' => Doctor::where('active', true)->orderBy('paternal_last_name')->get(),
             'availableServices' => Service::where('active', true)->orderBy('name')->get(),
+            'insurances' => Insurance::where('active', true)->orderBy('name')->get(),
             'statuses' => AppointmentStatus::cases(),
         ]);
     }

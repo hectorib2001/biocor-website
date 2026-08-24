@@ -7,6 +7,9 @@ use App\Livewire\Panel\AuditLog;
 use App\Livewire\Panel\Dashboard;
 use App\Livewire\Panel\Doctors;
 use App\Livewire\Panel\DoctorSchedules;
+use App\Livewire\Panel\DoctorServiceRates;
+use App\Livewire\Panel\Financials;
+use App\Livewire\Panel\Insurances;
 use App\Livewire\Panel\Patients;
 use App\Livewire\Panel\Services;
 use App\Livewire\Panel\Users;
@@ -58,6 +61,25 @@ Route::middleware(['auth', 'verified'])->prefix('panel')->name('panel.')->group(
     Route::middleware('role:Administrador')->group(function () {
         Route::get('servicios/nuevo', Services\Form::class)->name('services.create');
         Route::get('servicios/{service}/editar', Services\Form::class)->name('services.edit');
+    });
+
+    Route::middleware('role:Administrador|Registrador|Medico|Financiero')->group(function () {
+        Route::get('seguros', Insurances\Index::class)->name('insurances.index');
+    });
+
+    Route::middleware('role:Administrador')->group(function () {
+        Route::get('seguros/nuevo', Insurances\Form::class)->name('insurances.create');
+        Route::get('seguros/{insurance}/editar', Insurances\Form::class)->name('insurances.edit');
+    });
+
+    Route::middleware('role:Administrador|Financiero')->group(function () {
+        Route::get('comisiones', DoctorServiceRates\Index::class)->name('doctor-service-rates.index');
+        Route::get('financiero', Financials\Index::class)->name('financials.index');
+    });
+
+    Route::middleware('role:Administrador')->group(function () {
+        Route::get('comisiones/nuevo', DoctorServiceRates\Form::class)->name('doctor-service-rates.create');
+        Route::get('comisiones/{rate}/editar', DoctorServiceRates\Form::class)->name('doctor-service-rates.edit');
     });
 
     Route::middleware('role:Medico')->group(function () {

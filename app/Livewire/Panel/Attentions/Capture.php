@@ -7,8 +7,11 @@ use App\Enums\WorkStatus;
 use App\Models\AppointmentService;
 use App\Models\Attention;
 use App\Models\Consultation;
+use App\Models\DoctorServiceRate;
+use App\Models\RevenueSplit;
 use App\Models\Study;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -40,6 +43,15 @@ class Capture extends Component
     public string $indication = '';
 
     public string $result = '';
+
+    // Revenue split — prefilled from the doctor's configured rate, editable per transaction
+    public ?float $doctor_pct = null;
+
+    public ?float $clinic_pct = null;
+
+    public ?float $referral_pct = null;
+
+    public string $referral_name = '';
 
     public function mount(AppointmentService $appointmentService): void
     {
@@ -80,6 +92,20 @@ class Capture extends Component
             $this->result = (string) $study?->result;
             $this->observations = (string) $study?->observations;
         }
+
+        $category = $this->appointmentService->service->category;
+
+        $rateQuery = DoctorServiceRate::where('doctor_id', $appointment->doctor_id)
+            ->where('category', $category->value)
+            ->where('active', true);
+
+        $rate = $category === ServiceCategory::Study
+            ? $rateQuery->where('service_id', $this->appointmentService->service_id)->first()
+            : $rateQuery->whereNull('service_id')->first();
+
+        $this->doctor_pct = $rate ? (float) $rate->doctor_pct : 0.0;
+        $this->clinic_pct = $rate ? (float) $rate->clinic_pct : 0.0;
+        $this->referral_pct = $rate ? (float) $rate->referral_pct : 0.0;
     }
 
     public function save(bool $finish = false): void
@@ -113,8 +139,47 @@ class Capture extends Component
         }
 
         if ($finish) {
-            $this->attention->update(['status' => WorkStatus::Completed, 'finished_at' => now()]);
-            $this->appointmentService->update(['status' => WorkStatus::Completed]);
+            $splitData = $this->validate([
+                'doctor_pct' => ['required', 'numeric', 'min:0', 'max:100'],
+                'clinic_pct' => ['required', 'numeric', 'min:0', 'max:100'],
+                'referral_pct' => ['required', 'numeric', 'min:0', 'max:100'],
+                'referral_name' => ['nullable', 'string', 'max:150'],
+            ]);
+
+            if (round($splitData['doctor_pct'] + $splitData['clinic_pct'] + $splitData['referral_pct'], 2) != 100) {
+                $this->addError('doctor_pct', 'Los porcentajes de médico, clínica y referido deben sumar 100.');
+
+                return;
+            }
+
+            DB::transaction(function () use ($splitData) {
+                $this->attention->update(['status' => WorkStatus::Completed, 'finished_at' => now()]);
+                $this->appointmentService->update(['status' => WorkStatus::Completed]);
+
+                $price = (float) $this->appointmentService->price;
+                $doctorAmount = round($price * $splitData['doctor_pct'] / 100, 2);
+                $clinicAmount = round($price * $splitData['clinic_pct'] / 100, 2);
+                $referralAmount = round($price * $splitData['referral_pct'] / 100, 2);
+
+                RevenueSplit::updateOrCreate(
+                    ['appointment_service_id' => $this->appointmentService->id],
+                    [
+                        'doctor_id' => $this->appointmentService->appointment->doctor_id,
+                        'service_id' => $this->appointmentService->service_id,
+                        'category' => $this->appointmentService->service->category,
+                        'insurance_id' => $this->appointmentService->insurance_id,
+                        'price' => $price,
+                        'doctor_pct' => $splitData['doctor_pct'],
+                        'clinic_pct' => $splitData['clinic_pct'],
+                        'referral_pct' => $splitData['referral_pct'],
+                        'doctor_amount' => $doctorAmount,
+                        'clinic_amount' => $clinicAmount,
+                        'referral_amount' => $referralAmount,
+                        'referral_name' => $splitData['referral_name'] ?: null,
+                        'completed_at' => now(),
+                    ]
+                );
+            });
 
             session()->flash('status', 'Atención completada.');
 

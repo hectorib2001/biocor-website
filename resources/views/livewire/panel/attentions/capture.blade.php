@@ -58,6 +58,38 @@
             </div>
         @endif
 
+        <div class="border-t pt-4" style="border-color: var(--line);">
+            <h3 class="font-semibold mb-2">Reparto de ingresos</h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <label class="panel-label" for="doctor_pct">% Médico</label>
+                    <input type="number" step="0.01" id="doctor_pct" wire:model="doctor_pct" class="panel-input">
+                    @error('doctor_pct') <p class="panel-field-error">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label class="panel-label" for="clinic_pct">% Clínica</label>
+                    <input type="number" step="0.01" id="clinic_pct" wire:model="clinic_pct" class="panel-input">
+                    @error('clinic_pct') <p class="panel-field-error">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label class="panel-label" for="referral_pct">% Referido</label>
+                    <input type="number" step="0.01" id="referral_pct" wire:model="referral_pct" class="panel-input">
+                    @error('referral_pct') <p class="panel-field-error">{{ $message }}</p> @enderror
+                </div>
+            </div>
+
+            <div class="mt-3">
+                <label class="panel-label" for="referral_name">Nombre del referido (opcional)</label>
+                <input type="text" id="referral_name" wire:model="referral_name" class="panel-input">
+                @error('referral_name') <p class="panel-field-error">{{ $message }}</p> @enderror
+            </div>
+
+            <p class="text-xs mt-2" style="color: var(--grey);">Los tres porcentajes deben sumar 100. Se guardan al completar la atención.</p>
+        </div>
+
         <div class="flex gap-3">
             <button type="submit" class="panel-btn panel-btn-secondary">Guardar borrador</button>
             <button type="button" wire:click="save(true)" class="panel-btn panel-btn-primary">Completar atención</button>

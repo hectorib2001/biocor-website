@@ -16,9 +16,11 @@ class AppointmentService extends Model
     protected $fillable = [
         'appointment_id',
         'service_id',
+        'insurance_id',
         'status',
         'estimated_duration_minutes',
         'price',
+        'paid',
         'notes',
     ];
 
@@ -27,6 +29,7 @@ class AppointmentService extends Model
         return [
             'status' => WorkStatus::class,
             'price' => 'decimal:2',
+            'paid' => 'boolean',
         ];
     }
 
@@ -40,8 +43,18 @@ class AppointmentService extends Model
         return $this->belongsTo(Service::class);
     }
 
+    public function insurance(): BelongsTo
+    {
+        return $this->belongsTo(Insurance::class);
+    }
+
     public function attention(): HasOne
     {
         return $this->hasOne(Attention::class);
+    }
+
+    public function revenueSplit(): HasOne
+    {
+        return $this->hasOne(RevenueSplit::class);
     }
 }

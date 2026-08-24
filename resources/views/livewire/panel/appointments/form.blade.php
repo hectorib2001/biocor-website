@@ -73,19 +73,31 @@
 
             <div class="space-y-2">
                 @foreach ($services as $index => $row)
-                    <div class="flex gap-2 items-start">
+                    @php $isCompleted = ($row['status'] ?? 'pending') === 'completed'; @endphp
+                    <div class="flex flex-col sm:flex-row gap-2 sm:items-start">
                         <select wire:model="services.{{ $index }}.service_id" class="panel-select">
                             <option value="">Selecciona un servicio</option>
                             @foreach ($availableServices as $service)
                                 <option value="{{ $service->id }}">{{ $service->name }} ({{ $service->category->label() }})</option>
                             @endforeach
                         </select>
+                        <select wire:model="services.{{ $index }}.insurance_id" class="panel-select">
+                            <option value="">Sin seguro (particular)</option>
+                            @foreach ($insurances as $insurance)
+                                <option value="{{ $insurance->id }}">{{ $insurance->name }}</option>
+                            @endforeach
+                        </select>
                         <input type="text" wire:model="services.{{ $index }}.notes" placeholder="Notas" class="panel-input">
-                        @if (count($services) > 1)
-                            <button type="button" wire:click="removeService({{ $index }})" class="panel-btn panel-btn-secondary">Quitar</button>
+                        <label class="flex items-center gap-1 sm:flex-shrink-0">
+                            <input type="checkbox" wire:model="services.{{ $index }}.paid">
+                            Pagado
+                        </label>
+                        @if (count($services) > 1 && ! $isCompleted)
+                            <button type="button" wire:click="removeService({{ $index }})" class="panel-btn panel-btn-secondary sm:flex-shrink-0">Quitar</button>
                         @endif
                     </div>
                     @error("services.{$index}.service_id") <p class="panel-field-error">{{ $message }}</p> @enderror
+                    @error("services.{$index}.insurance_id") <p class="panel-field-error">{{ $message }}</p> @enderror
                 @endforeach
             </div>
 

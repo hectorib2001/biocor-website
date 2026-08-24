@@ -27,4 +27,14 @@ enum AppointmentStatus: string
     {
         return ! in_array($this, [self::Completed, self::Cancelled], true);
     }
+
+    public function color(): string
+    {
+        return match ($this) {
+            self::Scheduled => 'grey',
+            self::Confirmed, self::Completed => 'green',
+            self::InProgress => 'clay',
+            self::Cancelled, self::NoShow => 'danger',
+        };
+    }
 }

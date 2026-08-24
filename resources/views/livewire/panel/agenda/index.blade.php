@@ -2,18 +2,19 @@
     <input type="date" wire:model.live="date" class="panel-input max-w-xs">
 
     <div class="panel-card">
-        <table class="panel-table">
-            <thead>
-                <tr>
-                    <th>Hora</th>
-                    <th>Paciente</th>
-                    <th>Motivo</th>
-                    <th>Estado</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($appointments as $appointment)
+        <div class="panel-table-scroll">
+            <table class="panel-table">
+                <thead>
+                    <tr>
+                        <th>Hora</th>
+                        <th>Paciente</th>
+                        <th>Motivo</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($appointments as $appointment)
                     <tr>
                         <td>{{ $appointment->scheduled_at->format('H:i') }}</td>
                         <td>{{ $appointment->patient->fullName() }}</td>
@@ -51,8 +52,9 @@
                         </tr>
                     @endif
                 @endforeach
-            </tbody>
-        </table>
+                </tbody>
+            </table>
+        </div>
 
         @if ($appointments->isEmpty())
             <p style="color: var(--grey);">No hay citas para este día.</p>

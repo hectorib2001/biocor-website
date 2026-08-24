@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Livewire\Volt\Volt;
 
 Route::get('/', function () {
     $heart = '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>';
@@ -136,7 +137,7 @@ Route::get('/', function () {
 // Login redirects here by default; the real staff app lives under /panel.
 Route::redirect('/dashboard', '/panel')->middleware(['auth', 'verified'])->name('dashboard');
 
-Route::view('profile', 'profile')
+Volt::route('profile', 'pages.profile')
     ->middleware('auth')
     ->name('profile');
 

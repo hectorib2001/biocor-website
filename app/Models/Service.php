@@ -34,4 +34,20 @@ class Service extends Model
     {
         return $this->hasMany(AppointmentService::class);
     }
+
+    public function insurancePrices(): HasMany
+    {
+        return $this->hasMany(ServiceInsurancePrice::class);
+    }
+
+    public function priceFor(?int $insuranceId): float
+    {
+        if ($insuranceId === null) {
+            return (float) $this->price;
+        }
+
+        $override = $this->insurancePrices()->where('insurance_id', $insuranceId)->value('price');
+
+        return $override !== null ? (float) $override : (float) $this->price;
+    }
 }

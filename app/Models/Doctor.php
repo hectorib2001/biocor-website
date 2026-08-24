@@ -45,6 +45,11 @@ class Doctor extends Model
         return $this->hasMany(Attention::class);
     }
 
+    public function serviceRates(): HasMany
+    {
+        return $this->hasMany(DoctorServiceRate::class);
+    }
+
     public function user(): HasOne
     {
         return $this->hasOne(User::class);
