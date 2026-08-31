@@ -40,11 +40,13 @@ class Index extends Component
         $this->from = $this->from ?: now()->startOfMonth()->toDateString();
         $this->to = $this->to ?: now()->toDateString();
 
-        if ($this->service_id === null) {
-            $this->service_id = Service::where('category', ServiceCategory::Study)
-                ->where('active', true)
-                ->orderBy('name')
-                ->value('id');
+        $activeStudyServiceIds = Service::where('category', ServiceCategory::Study)
+            ->where('active', true)
+            ->orderBy('name')
+            ->pluck('id');
+
+        if ($this->service_id === null || ! $activeStudyServiceIds->contains($this->service_id)) {
+            $this->service_id = $activeStudyServiceIds->first();
         }
     }
 

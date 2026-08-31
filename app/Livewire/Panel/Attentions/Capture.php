@@ -179,7 +179,7 @@ class Capture extends Component
                 $price = (float) $this->appointmentService->price;
                 $doctorAmount = round($price * $splitData['doctor_pct'] / 100, 2);
                 $clinicAmount = round($price * $splitData['clinic_pct'] / 100, 2);
-                $referralAmount = round($price * $splitData['referral_pct'] / 100, 2);
+                $referralAmount = round($price - $doctorAmount - $clinicAmount, 2);
 
                 RevenueSplit::updateOrCreate(
                     ['appointment_service_id' => $this->appointmentService->id],

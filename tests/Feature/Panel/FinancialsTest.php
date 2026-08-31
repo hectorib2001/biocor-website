@@ -93,4 +93,18 @@ class FinancialsTest extends TestCase
             ->assertSet('to', now()->toDateString())
             ->assertSet('service_id', $service->id);
     }
+
+    public function test_stale_service_id_from_url_falls_back_to_an_active_service(): void
+    {
+        $this->loginAs('Administrador');
+
+        $activeService = Service::factory()->create(['category' => ServiceCategory::Study, 'active' => true, 'name' => 'AAA active']);
+        $inactiveService = Service::factory()->create(['category' => ServiceCategory::Study, 'active' => false, 'name' => 'ZZZ inactive']);
+
+        // Simulates loading the page with ?service_id=<inactive> in the URL
+        // (e.g. a bookmarked link, or the service was deactivated after the link was shared).
+        Livewire::withQueryParams(['service_id' => $inactiveService->id])
+            ->test(Index::class)
+            ->assertSet('service_id', $activeService->id);
+    }
 }

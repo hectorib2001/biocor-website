@@ -314,6 +314,36 @@ class RevenueSplitTest extends TestCase
         $this->assertSame('Otro referido', $split->referral_name);
     }
 
+    public function test_split_amounts_always_sum_exactly_to_price_despite_rounding(): void
+    {
+        $doctor = Doctor::factory()->create();
+        $this->loginAs('Medico', ['doctor_id' => $doctor->id]);
+
+        $service = Service::factory()->create(['category' => 'STUDY', 'price' => 99.99]);
+
+        $appointment = Appointment::factory()->create(['doctor_id' => $doctor->id]);
+        $appointmentService = $appointment->appointmentServices()->create([
+            'service_id' => $service->id,
+            'status' => 'pending',
+            'estimated_duration_minutes' => 30,
+            'price' => 99.99,
+            'notes' => '',
+        ]);
+
+        Livewire::test(Capture::class, ['appointmentService' => $appointmentService])
+            ->set('doctor_pct', 33.33)
+            ->set('clinic_pct', 33.33)
+            ->set('referral_pct', 33.34)
+            ->call('save', true)
+            ->assertHasNoErrors();
+
+        $split = RevenueSplit::where('appointment_service_id', $appointmentService->id)->firstOrFail();
+
+        $this->assertSame('33.33', $split->doctor_amount);
+        $this->assertSame('33.33', $split->clinic_amount);
+        $this->assertSame('33.33', $split->referral_amount);
+    }
+
     public function test_consultation_rate_is_doctor_wide_regardless_of_specific_service(): void
     {
         $doctor = Doctor::factory()->create();
