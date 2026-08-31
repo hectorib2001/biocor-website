@@ -9,12 +9,12 @@ class DoctorScheduleExceptionPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(['Administrador', 'Registrador', 'Medico']);
+        return $user->hasRole(['Administrador', 'Registrador', 'Medico', 'Secretaria']);
     }
 
     public function view(User $user, DoctorScheduleException $doctorScheduleException): bool
     {
-        if ($user->hasRole(['Administrador', 'Registrador'])) {
+        if ($user->hasRole(['Administrador', 'Registrador', 'Secretaria'])) {
             return true;
         }
 

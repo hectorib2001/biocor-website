@@ -26,31 +26,36 @@ Route::middleware(['auth', 'verified'])->prefix('panel')->name('panel.')->group(
         Route::get('bitacora', AuditLog\Index::class)->name('audit-log.index');
     });
 
-    Route::middleware('role:Administrador|Registrador|Medico')->group(function () {
+    Route::middleware('role:Administrador|Registrador|Medico|Secretaria')->group(function () {
         Route::get('pacientes', Patients\Index::class)->name('patients.index');
         Route::get('pacientes/{patient}/editar', Patients\Form::class)->name('patients.edit');
 
-        Route::get('medicos', Doctors\Index::class)->name('doctors.index');
         Route::get('horarios', DoctorSchedules\Index::class)->name('doctor-schedules.index');
         Route::get('horarios/{doctor}/editar', DoctorSchedules\Form::class)->name('doctor-schedules.edit');
     });
 
-    Route::middleware('role:Administrador|Registrador')->group(function () {
-        Route::get('pacientes/nuevo', Patients\Form::class)->name('patients.create');
+    Route::middleware('role:Administrador|Registrador|Medico')->group(function () {
+        Route::get('medicos', Doctors\Index::class)->name('doctors.index');
+    });
 
-        Route::get('medicos/nuevo', Doctors\Form::class)->name('doctors.create');
-        Route::get('medicos/{doctor}/editar', Doctors\Form::class)->name('doctors.edit');
+    Route::middleware('role:Administrador|Registrador|Secretaria')->group(function () {
+        Route::get('pacientes/nuevo', Patients\Form::class)->name('patients.create');
 
         Route::get('horarios/nuevo', DoctorSchedules\Create::class)->name('doctor-schedules.create');
 
         Route::get('citas/nueva', Appointments\Form::class)->name('appointments.create');
     });
 
-    Route::middleware('role:Administrador|Registrador|Financiero')->group(function () {
+    Route::middleware('role:Administrador|Registrador')->group(function () {
+        Route::get('medicos/nuevo', Doctors\Form::class)->name('doctors.create');
+        Route::get('medicos/{doctor}/editar', Doctors\Form::class)->name('doctors.edit');
+    });
+
+    Route::middleware('role:Administrador|Registrador|Financiero|Secretaria')->group(function () {
         Route::get('citas', Appointments\Index::class)->name('appointments.index');
     });
 
-    Route::middleware('role:Administrador|Registrador|Medico')->group(function () {
+    Route::middleware('role:Administrador|Registrador|Medico|Secretaria')->group(function () {
         Route::get('citas/{appointment}/editar', Appointments\Form::class)->name('appointments.edit');
     });
 

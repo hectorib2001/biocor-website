@@ -28,60 +28,6 @@ php artisan migrate:fresh --seed   # rebuild dev DB (sqlite) with roles/admin/se
 
 There is no separate lint command configured (no Pint/ESLint script wired into composer.json/package.json).
 
-## Project structure
-
-```
-app/
-  Enums/                  AppointmentStatus, ServiceCategory, WorkStatus
-  Http/Controllers/       Thin controllers (Auth/ only — panel logic lives in Livewire)
-  Livewire/
-    Actions/              One-off Livewire actions (e.g. Logout)
-    Forms/                Livewire Form objects (e.g. LoginForm, used by Volt auth pages)
-    Panel/                One folder per panel entity: Agenda, Appointments, Attentions,
-                           AuditLog, Doctors, DoctorSchedules, DoctorServiceRates,
-                           Financials, Insurances, Patients, Services, Users
-                           (+ top-level Dashboard.php). Each entity folder holds
-                           Index.php + Form.php — see "Livewire component pattern" below
-                           (Financials and DoctorSchedules are exceptions — see there).
-  Models/                 Appointment, AppointmentService, Attention, AuditLog,
-                           Consultation, Doctor, DoctorSchedule, DoctorScheduleException,
-                           DoctorServiceRate, Insurance, Patient, RevenueSplit, Service,
-                           ServiceInsurancePrice, Study, User (+ Models/Concerns/Auditable trait)
-  Policies/                One per authorizable model (naming-convention auto-discovered)
-  Rules/                  NoDoctorScheduleConflict (custom validation rule)
-  Services/               AuditLogger (writes the bitácora; called only by Auditable),
-                           DoctorScheduleAvailability (single source of truth for whether a
-                           doctor is working at a given date/time — see "Doctor schedules")
-  View/Components/        AppLayout, GuestLayout (Blade class-based components)
-
-resources/
-  css/{website,panel,shared}/   Separate stylesheets per app + shared design tokens
-  js/{website,panel}/            Separate JS entry points per app
-  views/
-    layouts/               app.blade.php, guest.blade.php, panel.blade.php
-    livewire/
-      panel/                Blade views mirroring app/Livewire/Panel/* (one dir per entity)
-      pages/, profile/, layout/   Volt/Breeze auth + profile pages
-    components/             Shared Blade components
-    partials/               Landing-page partials
-    welcome.blade.php        Public marketing site (single view)
-
-routes/
-  web.php     Marketing route + dashboard/profile redirects
-  auth.php    Breeze Volt login, password reset
-  panel.php   Everything under /panel, grouped by role: middleware
-  console.php Artisan console routes
-
-database/
-  migrations/, factories/, seeders/   RoleSeeder seeds the 4 roles + demo data
-
-tests/
-  Feature/Panel/    Per-entity feature tests (mirrors app/Livewire/Panel/*)
-  Feature/Auth/     Breeze auth flow tests
-  Unit/
-  Concerns/         ActsAsPanelRole trait (see "Tests" below)
-```
-
 ## Architecture
 
 ### Two apps, one repo
@@ -107,9 +53,7 @@ Policies in `app/Policies/` are resolved by Laravel's naming-convention auto-dis
 ### Livewire component pattern
 Each panel entity follows `Index` (list/filter) + `Form` (shared create **and** edit, via a nullable route-model-bound property, e.g. `mount(?Patient $patient = null)`). There's no separate Create/Edit/Show split. `appointment_services` has no standalone screens — it's a nested repeater inside `Appointments\Form`.
 
-Two exceptions: `Financials` is dashboard-only (filters + Chart.js charts, no `Form` — nothing is created/edited there). `DoctorSchedules` has `Index` + `Create` (a tiny doctor-picker, since the index table only lists doctors that already have a schedule — `Create` is how a doctor with none gets onboarded) + `Form`, which is bound to `Doctor` (not `DoctorSchedule`) and manages that doctor's whole recurring week plus their upcoming `DoctorScheduleException` rows in one page.
-
-**Testing gotcha**: when calling `Livewire::test(Form::class)` for a "create" scenario, you must explicitly pass the nullable model key, e.g. `Livewire::test(Form::class, ['patient' => null])`. Without it, Laravel's container dependency resolution for `mount()`'s class-typed parameter calls `app()->make(Patient::class)` instead of respecting the `null` default — silently constructing an empty, unsaved model instead of `null`, which then blows up wherever the code does `if ($patient) { $this->x = $patient->x; }`. This only affects the `Livewire::test()` helper in isolation (real HTTP requests through actual routes are unaffected, since Laravel's route dispatch always populates the parameters array).
+Two exceptions: `Financials` is dashboard-only (filters + Chart.js charts, no `Form` — nothing is created/edited there). `DoctorSchedules` has `Index` + `Create` (a tiny doctor-picker, since the index table only lists doctors that already have a schedule — `Create` is how a doctor with none gets onboarded) + `Form`, which is bound to `Doctor` (not `DoctorSchedule`) and manages that doctor's whole recurring week plus their upcoming `DoctorScheduleException` rows in one page. (See `tests/CLAUDE.md` for a `Livewire::test()` gotcha specific to this pattern.)
 
 ### Appointment scheduling
 `app/Rules/NoDoctorScheduleConflict.php` checks for overlapping bookings by comparing Carbon intervals **in PHP**, not SQL — this is deliberate so it behaves identically on SQLite (dev) and MySQL/Postgres (prod), since SQLite doesn't support the same date-arithmetic functions. It only checks appointment-vs-appointment double-booking (a hard validation error) — it does **not** check a doctor's configured working hours; that's a separate, non-blocking concern (see "Doctor schedules" below).
@@ -129,5 +73,4 @@ The `Financials` panel section (`/panel/financiero`, `Administrador`/`Financiero
 ### Referral commission
 A referral (an external party who gets a cut of the revenue) is set once per `Appointment` at booking time — `referral_pct`/`referral_name`, both nullable (`null` = no referral, the common case) — not per service line, since it applies to the whole visit. `Appointments\Form` exposes this behind a "Tiene referido" checkbox; unchecking it always clears both fields on save regardless of stale input state. When present, `Attentions\Capture::mount()` overrides the prefilled `referral_pct` with the appointment's value and rescales `doctor_pct`/`clinic_pct` proportionally from the doctor's configured ratio so the three still sum to 100 (e.g. configured 60/40/0 + a 15% appointment referral → prefilled 51/34/15) — staff can still hand-edit any of the three before finishing.
 
-### Tests
-`tests/Concerns/ActsAsPanelRole.php` provides `$this->loginAs('Administrador'|'Registrador'|'Medico'|'Financiero')`, which seeds roles, creates a user, assigns the role, and calls `actingAs()`. For `Medico`, pass `['doctor_id' => $doctor->id]` as the second arg if the test needs a specific `Doctor`, otherwise one is created for you. Feature tests live under `tests/Feature/Panel/`.
+See `tests/CLAUDE.md` for testing conventions.

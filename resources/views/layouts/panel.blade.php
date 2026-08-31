@@ -22,7 +22,7 @@
                         Inicio
                     </a>
 
-                    @hasanyrole('Administrador|Registrador')
+                    @hasanyrole('Administrador|Registrador|Secretaria')
                         <a href="{{ route('panel.patients.index') }}" wire:navigate class="panel-nav-link {{ request()->routeIs('panel.patients.*') ? 'active' : '' }}">
                             Pacientes
                         </a>
@@ -41,6 +41,9 @@
                         <a href="{{ route('panel.doctors.index') }}" wire:navigate class="panel-nav-link {{ request()->routeIs('panel.doctors.*') ? 'active' : '' }}">
                             Médicos
                         </a>
+                    @endhasanyrole
+
+                    @hasanyrole('Administrador|Registrador|Medico|Secretaria')
                         <a href="{{ route('panel.doctor-schedules.index') }}" wire:navigate class="panel-nav-link {{ request()->routeIs('panel.doctor-schedules.*') ? 'active' : '' }}">
                             Horarios
                         </a>

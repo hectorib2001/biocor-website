@@ -1,27 +1,27 @@
 # Biocor
 
-Sitio web y sistema interno de gestión de citas y pacientes para **Biocor**, un centro de enfermedades cardiovasculares en Santa Cruz de la Sierra, Bolivia.
+Website and internal appointment/patient management system for **Biocor**, a cardiovascular disease clinic in Santa Cruz de la Sierra, Bolivia.
 
-El repositorio contiene dos aplicaciones independientes dentro del mismo proyecto Laravel:
+The repository contains two independent applications within the same Laravel project:
 
-- **Sitio público** — landing page de marketing (`/`), Blade + Tailwind + JS plano.
-- **Panel interno** (`/panel`) — sistema de agendamiento de citas y pacientes para el personal del consultorio, construido con Blade + Livewire.
+- **Public site** — marketing landing page (`/`), Blade + Tailwind + vanilla JS.
+- **Internal panel** (`/panel`) — appointment and patient scheduling system for clinic staff, built with Blade + Livewire.
 
 ## Stack
 
 - Laravel 12 (PHP 8.2+)
-- Blade + [Livewire](https://livewire.laravel.com/) 3 (panel interno) + [Volt](https://livewire.laravel.com/docs/volt) (pantallas de autenticación de [Breeze](https://laravel.com/docs/starter-kits))
-- [spatie/laravel-permission](https://spatie.be/docs/laravel-permission) para roles
+- Blade + [Livewire](https://livewire.laravel.com/) 3 (internal panel) + [Volt](https://livewire.laravel.com/docs/volt) (auth screens from [Breeze](https://laravel.com/docs/starter-kits))
+- [spatie/laravel-permission](https://spatie.be/docs/laravel-permission) for roles
 - Tailwind CSS v4 + Vite
-- [Chart.js](https://www.chartjs.org/) para los gráficos del dashboard financiero
-- SQLite en desarrollo
+- [Chart.js](https://www.chartjs.org/) for the financial dashboard charts
+- SQLite in development
 
-## Requisitos
+## Requirements
 
-- PHP 8.2+ con Composer
+- PHP 8.2+ with Composer
 - Node.js + npm
 
-## Instalación
+## Installation
 
 ```bash
 composer install
@@ -33,28 +33,83 @@ php artisan key:generate
 php artisan migrate --seed
 ```
 
-El seeder crea los 4 roles del sistema, un usuario Administrador inicial y datos de ejemplo (servicios y médicos ya listados en la landing page). Las credenciales del administrador se leen de `ADMIN_EMAIL`/`ADMIN_PASSWORD` en `.env`.
+The seeder creates the 5 system roles, an initial Administrador user, and sample data (services and doctors already listed on the landing page). Administrator credentials are read from `ADMIN_EMAIL`/`ADMIN_PASSWORD` in `.env`.
 
-## Desarrollo
+## Development
 
 ```bash
 composer run dev
 ```
 
-Levanta simultáneamente `php artisan serve`, el worker de colas y `vite` en modo desarrollo. El sitio público queda en `/` y el panel interno en `/panel` (requiere iniciar sesión en `/login`).
+Runs `php artisan serve`, the queue worker, and `vite` in dev mode concurrently. The public site is served at `/` and the internal panel at `/panel` (requires signing in at `/login`).
 
-## Roles del panel
+## Project structure
 
-| Rol | Acceso |
+```
+app/
+  Enums/                  AppointmentStatus, ServiceCategory, WorkStatus
+  Http/Controllers/       Thin controllers (Auth/ only — panel logic lives in Livewire)
+  Livewire/
+    Actions/              One-off Livewire actions (e.g. Logout)
+    Forms/                Livewire Form objects (e.g. LoginForm, used by Volt auth pages)
+    Panel/                One folder per panel entity: Agenda, Appointments, Attentions,
+                           AuditLog, Doctors, DoctorSchedules, DoctorServiceRates,
+                           Financials, Insurances, Patients, Services, Users
+                           (+ top-level Dashboard.php). Each entity folder holds
+                           Index.php + Form.php — see "Livewire component pattern" in
+                           CLAUDE.md (Financials and DoctorSchedules are exceptions).
+  Models/                 Appointment, AppointmentService, Attention, AuditLog,
+                           Consultation, Doctor, DoctorSchedule, DoctorScheduleException,
+                           DoctorServiceRate, Insurance, Patient, RevenueSplit, Service,
+                           ServiceInsurancePrice, Study, User (+ Models/Concerns/Auditable trait)
+  Policies/               One per authorizable model (naming-convention auto-discovered)
+  Rules/                  NoDoctorScheduleConflict (custom validation rule)
+  Services/               AuditLogger (writes the audit log; called only by Auditable),
+                           DoctorScheduleAvailability (single source of truth for whether a
+                           doctor is working at a given date/time)
+  View/Components/        AppLayout, GuestLayout (Blade class-based components)
+
+resources/
+  css/{website,panel,shared}/   Separate stylesheets per app + shared design tokens
+  js/{website,panel}/            Separate JS entry points per app
+  views/
+    layouts/               app.blade.php, guest.blade.php, panel.blade.php
+    livewire/
+      panel/                Blade views mirroring app/Livewire/Panel/* (one dir per entity)
+      pages/, profile/, layout/   Volt/Breeze auth + profile pages
+    components/             Shared Blade components
+    partials/               Landing-page partials
+    welcome.blade.php        Public marketing site (single view)
+
+routes/
+  web.php     Marketing route + dashboard/profile redirects
+  auth.php    Breeze Volt login, password reset
+  panel.php   Everything under /panel, grouped by role: middleware
+  console.php Artisan console routes
+
+database/
+  migrations/, factories/, seeders/   RoleSeeder seeds the 5 roles + demo data
+
+tests/
+  Feature/Panel/    Per-entity feature tests (mirrors app/Livewire/Panel/*)
+  Feature/Auth/     Breeze auth flow tests
+  Unit/
+  Concerns/         ActsAsPanelRole trait (see tests/CLAUDE.md)
+```
+
+## Panel roles
+
+| Role | Access |
 |---|---|
-| **Administrador** | Gestión completa: usuarios, pacientes, médicos, servicios, seguros, comisiones por médico, horarios y bitácora de auditoría. |
-| **Registrador** | Crea pacientes y agenda citas/estudios. |
-| **Médico** | Ve y edita su propia agenda, registra consultas/estudios de sus atenciones, y gestiona sus propias excepciones de horario (días libres u horario especial). |
-| **Financiero** | Acceso de solo lectura a citas y servicios, más el dashboard financiero (`/panel/financiero`): ingresos por médico/estudio y reparto médico/clínica/referido. |
+| **Administrador** | Full management: users, patients, doctors, services, insurance, per-doctor commission rates, schedules, and the audit log. |
+| **Registrador** | Creates patients and books appointments/studies, plus manages doctors, services, and insurance. |
+| **Secretaria** | Creates patients and books appointments/studies, and views doctor schedules — same as Registrador but without access to the Doctors, Services, or Insurance screens. |
+| **Médico** | Views and edits their own schedule, records consultations/studies for their own appointments, and manages their own schedule exceptions (days off or special hours). |
+| **Financiero** | Read-only access to appointments and services, plus the financial dashboard (`/panel/financiero`): revenue by doctor/study and the doctor/clinic/referral split. |
 
-Todo cambio a las entidades principales (pacientes, médicos, citas, etc.) queda registrado automáticamente en la bitácora de auditoría, visible para el Administrador en `/panel/bitacora`.
+Every change to core entities (patients, doctors, appointments, etc.) is automatically recorded in the audit log, visible to the Administrador at `/panel/bitacora`.
 
-El sistema **no procesa pagos** (no hay pasarela de pago ni transacciones) — el precio de cada servicio, las tarifas por seguro y el reparto de ingresos entre médico/clínica/referido son solo para cálculo y reporte interno; lo "pagado"/"coaseguro pagado" son casillas que el personal marca manualmente, no hay ningún cobro real involucrado.
+The system **does not process payments** (no payment gateway or transactions) — each service's price, insurance rate overrides, and the doctor/clinic/referral revenue split exist purely for internal calculation and reporting; "paid"/"copay paid" are checkboxes staff toggle by hand, with no real charge involved.
 
 ## Tests
 
@@ -62,6 +117,6 @@ El sistema **no procesa pagos** (no hay pasarela de pago ni transacciones) — e
 php artisan test
 ```
 
-## Guía para trabajar con IA en este repo
+## Guide for working with AI in this repo
 
-Ver [`CLAUDE.md`](./CLAUDE.md) para comandos y arquitectura orientados a asistentes de código (Claude Code y similares).
+See [`CLAUDE.md`](./CLAUDE.md) for commands and architecture aimed at coding assistants (Claude Code and similar).

@@ -9,12 +9,12 @@ class PatientPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(['Administrador', 'Registrador', 'Medico']);
+        return $user->hasRole(['Administrador', 'Registrador', 'Medico', 'Secretaria']);
     }
 
     public function view(User $user, Patient $patient): bool
     {
-        if ($user->hasRole(['Administrador', 'Registrador'])) {
+        if ($user->hasRole(['Administrador', 'Registrador', 'Secretaria'])) {
             return true;
         }
 
@@ -27,12 +27,12 @@ class PatientPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasRole(['Administrador', 'Registrador']);
+        return $user->hasRole(['Administrador', 'Registrador', 'Secretaria']);
     }
 
     public function update(User $user, Patient $patient): bool
     {
-        return $user->hasRole(['Administrador', 'Registrador']);
+        return $user->hasRole(['Administrador', 'Registrador', 'Secretaria']);
     }
 
     public function delete(User $user, Patient $patient): bool

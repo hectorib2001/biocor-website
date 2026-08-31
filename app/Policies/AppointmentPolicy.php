@@ -9,12 +9,12 @@ class AppointmentPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(['Administrador', 'Registrador', 'Medico', 'Financiero']);
+        return $user->hasRole(['Administrador', 'Registrador', 'Medico', 'Financiero', 'Secretaria']);
     }
 
     public function view(User $user, Appointment $appointment): bool
     {
-        if ($user->hasRole(['Administrador', 'Registrador', 'Financiero'])) {
+        if ($user->hasRole(['Administrador', 'Registrador', 'Financiero', 'Secretaria'])) {
             return true;
         }
 
@@ -27,12 +27,12 @@ class AppointmentPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasRole(['Administrador', 'Registrador']);
+        return $user->hasRole(['Administrador', 'Registrador', 'Secretaria']);
     }
 
     public function update(User $user, Appointment $appointment): bool
     {
-        if ($user->hasRole(['Administrador', 'Registrador'])) {
+        if ($user->hasRole(['Administrador', 'Registrador', 'Secretaria'])) {
             return true;
         }
 
